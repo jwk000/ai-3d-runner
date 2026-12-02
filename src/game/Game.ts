@@ -27,7 +27,7 @@ export class Game {
   private rotator = new TunnelRotator();
   private camera: FollowCamera;
   private audio: AudioManager;
-  private queuedDir: -1 | 1 | null = null;
+  private previousTunnelAngle = 0;
 
   constructor(host: HTMLElement) {
     this.hud = new HUD(host);
@@ -38,12 +38,12 @@ export class Game {
     this.player = new Player();
     this.renderer.scene.add(this.tunnel.root);
     this.renderer.scene.add(this.player.root);
-    this.camera = new FollowCamera(this.renderer.camera, this.player.root);
+    this.camera = new FollowCamera(this.renderer.camera, this.player.visualRoot);
     this.audio = new AudioManager(this.bus);
     this.hud.setButtonClickSound(() => this.audio.playClick());
 
     this.engine.fixedUpdate = (dt) => this.fixedUpdate(dt);
-    this.engine.lateUpdate = (dt) => this.lateUpdate(dt);
+    this.engine.lateUpdate = (dt, alpha) => this.lateUpdate(dt, alpha);
     this.engine.render = () => this.renderer.render();
   }
 
@@ -54,6 +54,8 @@ export class Game {
     this.hud.show();
     this.showMenu();
     this.player.resetForRun(12);
+    this.previousTunnelAngle = 0;
+    this.camera.snapToPlayer();
   }
 
   private showMenu(): void {
@@ -61,7 +63,7 @@ export class Game {
     this.hud.showBanner(
       '空隙疾跑',
       `<p>向前奔跑，观察空洞，跳跃并旋转隧道，坚持更久。</p>
-       <p style="opacity:.6;font-size:14px;margin-top:10px">← / → 切换跑道 &nbsp;·&nbsp; 边缘起跳后：旋转隧道<br/>SPACE 跳跃 &nbsp;·&nbsp; ESC 暂停</p>`,
+       <p style="opacity:.6;font-size:14px;margin-top:10px">← / → 切换跑道 &nbsp;·&nbsp; 边缘继续按：翻面 · 反方向可立即翻回<br/>SPACE 跳跃 &nbsp;·&nbsp; ESC 暂停</p>`,
       '开始',
       () => this.beginRun(),
     );
@@ -70,12 +72,13 @@ export class Game {
   private beginRun(): void {
     this.state.reset();
     this.state.phase = 'running';
-    this.queuedDir = null;
     this.tunnel.currentFace = 0;
     this.rotator.reset(0, 0);
     this.tunnel.setRotationZ(0);
     this.input.unlock();
     this.player.resetForRun(12);
+    this.previousTunnelAngle = 0;
+    this.camera.snapToPlayer();
     this.tunnel.init();
     this.bus.emit('game.start', {});
   }
@@ -87,12 +90,6 @@ export class Game {
       return;
     }
     if (this.state.phase !== 'running') return;
-
-    if (this.rotator.isActive()) {
-      if (a === 'left') this.queuedDir = -1;
-      else if (a === 'right') this.queuedDir = 1;
-      return;
-    }
 
     switch (a) {
       case 'left':
@@ -112,19 +109,11 @@ export class Game {
     const lane = this.player.lane;
     if (dir === -1) {
       if (lane > 0) this.player.trySetLane((lane - 1) as LaneIndex);
-      else this.requestRotation(-1);
+      else this.beginRotation(-1);
     } else {
       if (lane < 2) this.player.trySetLane((lane + 1) as LaneIndex);
-      else this.requestRotation(1);
+      else this.beginRotation(1);
     }
-  }
-
-  private requestRotation(dir: -1 | 1): void {
-    if (this.player.isGrounded) {
-      this.hud.flashToast('起跳后才能旋转');
-      return;
-    }
-    this.beginRotation(dir);
   }
 
   private beginRotation(dir: -1 | 1): void {
@@ -132,22 +121,11 @@ export class Game {
     const target = ((cur + (dir === -1 ? 1 : 3)) % 4) as FaceIndex;
     const deltaAngle = dir === -1 ? -Math.PI / 2 : Math.PI / 2;
     const newLane: LaneIndex = dir === -1 ? 2 : 0;
-    this.input.lock();
-    this.player.beginRotationLock();
-    this.rotator.startRotation(target, deltaAngle, () => {
-      this.tunnel.currentFace = target;
-      this.rotator.currentFace = target;
-      this.player.setSurfaceState(target, newLane);
-      this.syncRotationVisuals();
-      this.player.endRotationLock();
-      this.input.unlock();
-      this.bus.emit('tunnel.rotated', { direction: dir, newFace: target });
-      if (this.queuedDir != null) {
-        const q = this.queuedDir;
-        this.queuedDir = null;
-        setTimeout(() => this.tryMove(q), 0);
-      }
-    });
+    this.rotator.startRotation(target, deltaAngle);
+    this.tunnel.currentFace = target;
+    this.player.setSurfaceState(target, newLane);
+    this.syncRotationVisuals();
+    this.bus.emit('tunnel.rotated', { direction: dir, newFace: target });
   }
 
   private pause(): void {
@@ -178,7 +156,6 @@ export class Game {
 
   private beginFallout(): void {
     this.state.phase = 'falling';
-    this.queuedDir = null;
     this.input.lock();
     this.player.velocityY = -2;
     this.player.isGrounded = false;
@@ -186,14 +163,16 @@ export class Game {
   }
 
   private fixedUpdate(dt: number): void {
+    this.player.capturePreviousPosition();
+    this.previousTunnelAngle = this.rotator.getAngle();
     if (this.state.phase === 'falling') {
       if (this.player.fall(dt)) {
         this.input.unlock();
         this.gameOver('你掉出了隧道。');
       }
-      this.camera.update(dt);
       return;
     }
+    if (this.state.phase === 'menu') return;
     if (this.state.phase !== 'running') return;
     this.state.elapsed += dt;
 
@@ -209,10 +188,11 @@ export class Game {
     const advanceFactor = this.rotator.isActive() ? CONFIG.camera.rotateSlowFactor : 1;
     this.player.advance(dt * advanceFactor);
     this.rotator.update(dt);
+    this.syncRotationVisuals();
 
     const rebaseShift = this.tunnel.maybeRebase(this.player);
     if (rebaseShift !== 0) {
-      this.camera.snapToPlayer();
+      this.camera.shiftZ(rebaseShift);
     }
     const playerZ = this.player.worldZ();
     this.state.distance = playerZ + this.tunnel.worldOffsetZ;
@@ -231,20 +211,19 @@ export class Game {
     }
   }
 
-  private lateUpdate(_dt: number): void {
-    if (this.state.phase === 'falling') {
-      this.camera.update(_dt);
-      this.hud.setStats(this.state.distance);
-      return;
-    }
-    this.syncRotationVisuals();
-    this.camera.update(_dt);
+  private lateUpdate(dt: number, alpha: number): void {
+    const angle = lerp(this.previousTunnelAngle, this.rotator.getAngle(), alpha);
+    this.player.interpolatePosition(alpha, angle);
+    this.tunnel.setRotationZ(angle);
+    if (this.state.phase === 'running') this.player.updateAnimation(dt);
+    else if (this.state.phase === 'menu') this.player.updateIdle(dt);
+    this.camera.update(dt);
     this.hud.setStats(this.state.distance);
   }
 
   private syncRotationVisuals(): void {
     const angle = this.rotator.getAngle();
     this.tunnel.setRotationZ(angle);
-    this.player.setSurfaceAngle(angle);
+    this.player.setSurfaceAngle(angle, this.rotator.isActive());
   }
 }

@@ -6,7 +6,7 @@ export class Engine {
   private rafId = 0;
 
   fixedUpdate: (dt: number) => void = () => {};
-  lateUpdate: (dt: number) => void = () => {};
+  lateUpdate: (dt: number, alpha: number) => void = () => {};
   render: () => void = () => {};
 
   constructor(fixedHz = 60) {
@@ -34,7 +34,7 @@ export class Engine {
       this.fixedUpdate(this.fixedDt);
       this.acc -= this.fixedDt;
     }
-    this.lateUpdate(real);
+    this.lateUpdate(real, this.acc / this.fixedDt);
     this.render();
     this.rafId = requestAnimationFrame(this.tick);
   };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createStarfieldBackground } from './Starfield';
 
 export class RendererInitError extends Error {
   constructor(message: string, public cause?: unknown) {
@@ -32,8 +33,8 @@ export class Renderer {
     host.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xf2f4f8);
-    this.scene.fog = new THREE.Fog(0xf2f4f8, 60, 180);
+    this.scene.background = createStarfieldBackground();
+    this.scene.fog = new THREE.Fog(0x1a1a1a, 60, 180);
 
     this.camera = new THREE.PerspectiveCamera(fov, window.innerWidth / window.innerHeight, 0.1, 400);
 
@@ -49,7 +50,7 @@ export class Renderer {
   };
 
   private addLights(): void {
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xbfc6d6, 1.6);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xbfbfbf, 1.6);
     this.scene.add(hemi);
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.55);
@@ -59,7 +60,7 @@ export class Renderer {
     dir.position.set(4, 10, -6);
     this.scene.add(dir);
 
-    const fill = new THREE.DirectionalLight(0xc8d8ff, 0.7);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.7);
     fill.position.set(-5, 6, 4);
     this.scene.add(fill);
   }

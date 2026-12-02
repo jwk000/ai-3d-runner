@@ -10,7 +10,8 @@
     "build:pages": "tsc --noEmit && vite build --mode pages",
     "preview": "vite preview",
     "preview:pages": "pnpm build:pages && vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "three": "^0.160.0"

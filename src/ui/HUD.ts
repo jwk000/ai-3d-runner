@@ -122,7 +122,7 @@ export class HUD {
         const help = document.createElement('div');
         help.className = 'hud-help';
         help.innerHTML =
-          '<kbd>←</kbd> <kbd>→</kbd> 切换跑道 / 旋转隧道 · <kbd>Space</kbd> 跳跃 · <kbd>Esc</kbd> 暂停';
+          '<kbd>←</kbd> <kbd>→</kbd> 切道 / 边缘翻面 / 反向翻回 · <kbd>Space</kbd> 跳跃 · <kbd>Esc</kbd> 暂停';
 
         el.append(top, help);
         return el;

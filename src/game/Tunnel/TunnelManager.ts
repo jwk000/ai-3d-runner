@@ -15,7 +15,6 @@ export class TunnelManager {
   private nextZ = 0;
   worldOffsetZ = 0;
   currentFace: FaceIndex = 0;
-  private debugColors = false;
 
   constructor(private rng: PRNG) {
     this.root = new THREE.Group();
@@ -53,7 +52,7 @@ export class TunnelManager {
   maybeRebase(player: Player): number {
     if (player.root.position.z < REBASE_THRESHOLD) return 0;
     const shift = -player.root.position.z;
-    player.root.position.z += shift;
+    player.shiftZ(shift);
     this.nextZ += shift;
     for (const c of this.chunks) c.shiftZ(shift);
     this.worldOffsetZ -= shift;
@@ -70,15 +69,6 @@ export class TunnelManager {
     this.root.rotation.z = angle;
   }
 
-  setDebugColors(enable: boolean): void {
-    this.debugColors = enable;
-    for (const c of this.chunks) c.setDebugColors(enable);
-  }
-
-  isDebugColors(): boolean {
-    return this.debugColors;
-  }
-
   private spawnChunk(difficulty: number): void {
     const data = this.generator.generate({
       zStart: this.nextZ,
@@ -88,7 +78,6 @@ export class TunnelManager {
     let chunk = this.pool.pop();
     if (!chunk) chunk = new TunnelChunk();
     chunk.applyData(data);
-    chunk.setDebugColors(this.debugColors);
     this.root.add(chunk.group);
     this.chunks.push(chunk);
     this.nextZ = data.zStart + data.length;

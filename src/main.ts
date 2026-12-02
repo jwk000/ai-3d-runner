@@ -2,13 +2,8 @@ import { Game } from './game/Game';
 import { RendererInitError } from './engine/Renderer';
 
 const host = document.getElementById('app')!;
-try {
-  const game = new Game(host);
-  // Headless smoke tests inspect runtime state via window.__game (e.g. tunnel
-  // rotation angle, player.lane). No-op for end users; trivial cost.
-  (window as Window & { __game?: unknown }).__game = game;
-  game.start();
-} catch (e) {
+
+function showStartupError(e: unknown): void {
   const loading = document.getElementById('loading');
   if (loading) {
     if (e instanceof RendererInitError) {
@@ -21,4 +16,23 @@ try {
     }
   }
   console.error(e);
+}
+
+const params = new URLSearchParams(window.location.search);
+
+if (params.get('preview') === 'character') {
+  // 角色验收模式，不启动游戏主循环
+  import('./dev/CharacterPreview')
+    .then(({ startCharacterPreview }) => startCharacterPreview(host, params))
+    .catch(showStartupError);
+} else {
+  try {
+    const game = new Game(host);
+    // Headless smoke tests inspect runtime state via window.__game (e.g. tunnel
+    // rotation angle, player.lane). No-op for end users; trivial cost.
+    (window as Window & { __game?: unknown }).__game = game;
+    game.start();
+  } catch (e) {
+    showStartupError(e);
+  }
 }
