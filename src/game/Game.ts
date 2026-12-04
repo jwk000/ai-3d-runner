@@ -45,6 +45,13 @@ export class Game {
     this.engine.fixedUpdate = (dt) => this.fixedUpdate(dt);
     this.engine.lateUpdate = (dt, alpha) => this.lateUpdate(dt, alpha);
     this.engine.render = () => this.renderer.render();
+    const pauseInBackground = () => {
+      if (this.state.phase === 'running') this.pause();
+    };
+    window.addEventListener('blur', pauseInBackground);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) pauseInBackground();
+    });
   }
 
   start(): void {
@@ -63,7 +70,7 @@ export class Game {
     this.hud.showBanner(
       '空隙疾跑',
       `<p>向前奔跑，观察空洞，跳跃并旋转隧道，坚持更久。</p>
-       <p style="opacity:.6;font-size:14px;margin-top:10px">← / → 切换跑道 &nbsp;·&nbsp; 边缘继续按：翻面 · 反方向可立即翻回<br/>SPACE 跳跃 &nbsp;·&nbsp; ESC 暂停</p>`,
+       <p style="opacity:.6;font-size:14px;margin-top:10px">← / → 切换跑道 &nbsp;·&nbsp; 边缘继续按：翻面 · 反方向可立即翻回<br/>触屏点击下方按钮；键盘 SPACE 跳跃 · ESC 暂停</p>`,
       '开始',
       () => this.beginRun(),
     );

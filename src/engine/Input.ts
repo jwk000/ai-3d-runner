@@ -7,6 +7,12 @@ export class Input {
   private bufferedJumpUntil = 0;
   private handler: ActionHandler | null = null;
   private boundKeyDown: (e: KeyboardEvent) => void;
+  private boundClick = (e: MouseEvent): void => {
+    const action = (e.target as Element).closest<HTMLButtonElement>('[data-action]')?.dataset.action;
+    if (action === 'left' || action === 'right' || action === 'jump' || action === 'pause') {
+      this.dispatchAction(action);
+    }
+  };
 
   constructor() {
     this.boundKeyDown = this.onKeyDown.bind(this);
@@ -15,10 +21,12 @@ export class Input {
   attach(handler: ActionHandler): void {
     this.handler = handler;
     window.addEventListener('keydown', this.boundKeyDown);
+    window.addEventListener('click', this.boundClick);
   }
 
   detach(): void {
     window.removeEventListener('keydown', this.boundKeyDown);
+    window.removeEventListener('click', this.boundClick);
     this.handler = null;
   }
 
@@ -60,6 +68,11 @@ export class Input {
         return;
     }
     e.preventDefault();
+    this.dispatchAction(action);
+  }
+
+  private dispatchAction(action: ActionType): void {
+    if (!this.handler) return;
     if (action === 'jump') {
       this.bufferedJumpUntil = performance.now() / 1000 + 0.12;
     }

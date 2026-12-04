@@ -140,12 +140,50 @@
         text-transform: uppercase;
         opacity: 0.6;
       }
+      .touch-controls { display: none; }
+      @media (pointer: coarse) {
+        .hud-help { display: none; }
+        .touch-controls {
+          display: flex;
+          position: absolute;
+          inset: 0;
+          align-items: flex-end;
+          justify-content: space-between;
+          padding: 20px max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+        }
+        .touch-controls button {
+          pointer-events: auto;
+          touch-action: manipulation;
+          min-width: 64px;
+          min-height: 60px;
+          border: 1px solid #ffffff66;
+          border-radius: 18px;
+          background: #101b30b3;
+          color: #fff;
+          font: 600 20px system-ui;
+        }
+        .touch-controls button:active { background: #356281dd; }
+        .touch-directions { display: flex; gap: 16px; }
+        .touch-controls .touch-pause { position: absolute; top: 16px; right: 24px; min-height: 48px; font-size: 16px; }
+        #banner { box-sizing: border-box; padding: 20px; text-align: center; }
+        #banner h1 { font-size: clamp(28px, 7vw, 48px); }
+        #banner p { font-size: 15px; }
+        #banner .cta { margin-top: 12px; }
+      }
     </style>
   </head>
   <body>
     <div id="app">
       <div id="loading">隧道加载中…</div>
       <div id="hud" style="display: none">
+        <div class="touch-controls" aria-label="触屏操作">
+          <div class="touch-directions">
+            <button type="button" data-action="left" aria-label="向左切道或翻面">←</button>
+            <button type="button" data-action="right" aria-label="向右切道或翻面">→</button>
+          </div>
+          <button type="button" data-action="jump">跳跃</button>
+          <button type="button" data-action="pause" class="touch-pause">暂停</button>
+        </div>
         <div class="hud-top">
           <div class="pill">距离<strong id="hud-dist">0m</strong></div>
         </div>

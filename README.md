@@ -6,6 +6,50 @@
 
 > 设计文档位于 [`doc/`](./doc/)，当前唯一有效规格是 [`doc/mini-gdd-ai-gap-only.md`](./doc/mini-gdd-ai-gap-only.md)。
 
+## Android 下载
+
+[下载 APK](https://github.com/jwk000/ai-3d-runner/releases/latest/download/gap-runner-android.apk) · [查看 Release](https://github.com/jwk000/ai-3d-runner/releases/latest)
+
+用 Android 手机扫描二维码，下载并安装 **空隙疾跑** ：
+
+[![Android APK 下载二维码](./doc/android-download-qr.png)](https://github.com/jwk000/ai-3d-runner/releases/latest/download/gap-runner-android.apk)
+
+- 当前版本：`0.1.0`，正式签名的 Release APK，支持 Android 6.0 及以上版本。
+- 横屏游玩，游戏与音频资源全部内置，可离线运行。
+- 左下角 `←` / `→` 切道或翻面，右下角「跳跃」，右上角「暂停」；切到后台自动暂停。
+- 首次安装时，按 Android 系统提示允许当前浏览器安装应用。
+- 二维码指向最新 Release 的同名 APK，后续版本沿用此下载入口。
+
+### 本地打包 Android
+
+安装依赖后，使用 JDK 17 或 21、Android SDK 36 和 Build Tools 35.0.0：
+
+```bash
+pnpm install --frozen-lockfile
+export JAVA_HOME="/path/to/jdk"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+pnpm build:android
+```
+
+脚本重新构建网页，再同步到 APK；产物为 `android/app/build/outputs/apk/release/app-release.apk`。
+
+正式签名读取仓库外的 `~/.config/ai-3d-runner/android-signing.properties`，也可通过 `GAP_RUNNER_SIGNING_PROPERTIES` 指定路径：
+
+```properties
+storeFile=/absolute/path/to/release.jks
+storePassword=your-store-password
+keyAlias=gap-runner
+keyPassword=your-key-password
+```
+
+首次构建须自行准备签名密钥及上述配置。发布机已有独立密钥；后续更新必须沿用同一签名，并递增 `android/app/build.gradle` 的版本号。请备份密钥与配置，不要提交到仓库。
+
+安装到已连接的 Android 设备：
+
+```bash
+"$ANDROID_HOME/platform-tools/adb" install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
 ## 功能概览
 
 - 四面方形隧道：地面 / 右墙 / 天花板 / 左墙

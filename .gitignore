@@ -6,3 +6,10 @@ dist
 .idea
 .vscode
 .playwright-mcp
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
+android-signing.properties
+release/
